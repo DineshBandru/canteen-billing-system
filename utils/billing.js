@@ -23,19 +23,33 @@ function validateOrder(studentName, items) {
     errors.push('At least one food item must be selected');
   } else {
     let hasPositiveQuantity = false;
+    const seenItemIds = new Set();
 
     items.forEach((item, index) => {
+      // Check item is a plain object
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        errors.push(`Item ${index + 1}: must be an object`);
+        return;
+      }
+
       // Check itemId exists
       if (!item.itemId || typeof item.itemId !== 'string') {
         errors.push(`Item ${index + 1}: itemId is required`);
         return;
       }
 
-      // Check itemId is valid
-      if (!MENU[item.itemId]) {
+      // Check itemId is valid (own property only to avoid prototype keys)
+      if (!Object.hasOwn(MENU, item.itemId)) {
         errors.push(`Item ${index + 1}: Invalid itemId "${item.itemId}"`);
         return;
       }
+
+      // Reject duplicate itemIds so orders have one entry per menu item
+      if (seenItemIds.has(item.itemId)) {
+        errors.push(`Item ${index + 1}: Duplicate itemId "${item.itemId}"`);
+        return;
+      }
+      seenItemIds.add(item.itemId);
 
       // Check quantity
       if (typeof item.quantity !== 'number' || !Number.isInteger(item.quantity)) {
@@ -73,7 +87,7 @@ function calculateBill(items) {
   let subtotalPaise = 0;
 
   items.forEach(item => {
-    if (item.quantity > 0) {
+    if (item && item.quantity > 0 && Object.hasOwn(MENU, item.itemId)) {
       const menuItem = MENU[item.itemId];
       const unitPricePaise = menuItem.price * 100;
       const amountPaise = unitPricePaise * item.quantity;

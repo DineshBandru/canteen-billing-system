@@ -4,7 +4,8 @@
   "description": "Canteen billing system for Geetanjali canteen with MongoDB integration",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "keywords": ["canteen", "billing", "mongodb", "express"],
   "author": "",

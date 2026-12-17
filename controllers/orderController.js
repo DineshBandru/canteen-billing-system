@@ -46,7 +46,7 @@ async function generateOrderId() {
  */
 async function createOrder(req, res) {
   try {
-    const { studentName, items } = req.body;
+    const { studentName, items } = req.body && typeof req.body === 'object' ? req.body : {};
 
     // Validate input
     const validation = validateOrder(studentName, items);
@@ -105,8 +105,8 @@ async function getOrderById(req, res) {
   try {
     const { id } = req.params;
 
-    // Validate ObjectId
-    if (!ObjectId.isValid(id)) {
+    // Validate ObjectId (24-char hex string)
+    if (!/^[0-9a-fA-F]{24}$/.test(id) || !ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid order ID format'

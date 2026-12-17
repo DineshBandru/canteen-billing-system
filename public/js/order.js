@@ -54,6 +54,7 @@ function displayMenu() {
     quantityInput.step = '1';
     quantityInput.value = '0';
     quantityInput.placeholder = '0';
+    quantityInput.setAttribute('aria-label', `${item.name} quantity`);
     
     foodItem.appendChild(foodInfo);
     foodItem.appendChild(quantityInput);
@@ -71,14 +72,13 @@ function collectOrderData() {
 
   menu.forEach(menuItem => {
     const input = document.getElementById(`qty-${menuItem.itemId}`);
-    const quantity = parseInt(input.value, 10);
-    
-    if (!isNaN(quantity) && quantity >= 0) {
-      items.push({
-        itemId: menuItem.itemId,
-        quantity: quantity
-      });
-    }
+    const rawValue = input.value.trim();
+    const quantity = rawValue === '' ? 0 : Number(rawValue);
+
+    items.push({
+      itemId: menuItem.itemId,
+      quantity
+    });
   });
 
   return { studentName, items };
@@ -94,21 +94,24 @@ function validateForm(orderData) {
     errors.push('Please enter your name');
   }
 
-  const hasItems = orderData.items.some(item => item.quantity > 0);
-  if (!hasItems) {
-    errors.push('Please select at least one food item');
-  }
-
-  // Check for negative or fractional quantities
+  // Validate integer and non-negative quantities before checking for at least one item
+  let hasInvalidQuantity = false;
   for (const item of orderData.items) {
-    if (item.quantity < 0) {
-      errors.push('Quantity cannot be negative');
-      break;
-    }
     if (!Number.isInteger(item.quantity)) {
       errors.push('Quantity must be a whole number');
+      hasInvalidQuantity = true;
       break;
     }
+    if (item.quantity < 0) {
+      errors.push('Quantity cannot be negative');
+      hasInvalidQuantity = true;
+      break;
+    }
+  }
+
+  const hasItems = orderData.items.some(item => item.quantity > 0);
+  if (!hasInvalidQuantity && !hasItems) {
+    errors.push('Please select at least one food item');
   }
 
   return {

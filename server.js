@@ -29,6 +29,13 @@ app.use('/api/*', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid JSON payload'
+    });
+  }
+
   console.error('Unexpected error:', err);
   res.status(500).json({
     success: false,
@@ -50,16 +57,29 @@ async function startServer() {
     await connectDB();
 
     // Start server
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`Canteen Billing System running on http://localhost:${PORT}`);
     });
 
-    // Graceful shutdown
-    process.on('SIGINT', async () => {
-      console.log('\nShutting down gracefully...');
-      await closeDB();
-      process.exit(0);
-    });
+    // Graceful shutdown: stop accepting new connections before closing DB
+    const shutdown = async (signal) => {
+      console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+      server.close(async (closeErr) => {
+        if (closeErr) {
+          console.error('Error closing HTTP server:', closeErr);
+        }
+        try {
+          await closeDB();
+          process.exit(closeErr ? 1 : 0);
+        } catch (dbErr) {
+          console.error('Error closing MongoDB connection:', dbErr);
+          process.exit(1);
+        }
+      });
+    };
+
+    process.on('SIGINT', () => shutdown('SIGINT'));
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
 
   } catch (error) {
     console.error('Failed to start server:', error.message);
